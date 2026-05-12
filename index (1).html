@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Connections — Performance Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e12;--bg2:#16161c;--bg3:#1e1e26;--bg4:#26262f;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#ebebf0;--text2:#9090a8;--text3:#55555f;
+  --green:#52b37a;--green-bg:rgba(82,179,122,0.12);
+  --red:#e05c5c;--red-bg:rgba(224,92,92,0.12);
+  --amber:#e8a445;--amber-bg:rgba(232,164,69,0.12);
+  --blue:#5b9cf5;--blue-bg:rgba(91,156,245,0.12);
+  --accent:#f5a623;
+  --radius:10px;--radius-sm:6px;
+  --font:'DM Sans',system-ui,sans-serif;
+  --mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+
+/* Layout */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:10;padding:0 0 1rem}
+.sidebar-logo{padding:1.25rem 1.25rem 1rem;border-bottom:1px solid var(--border);margin-bottom:.5rem}
+.sidebar-logo .brand{font-size:13px;font-weight:600;color:var(--text);letter-spacing:.02em}
+.sidebar-logo .sub{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:.6rem 1.25rem;cursor:pointer;color:var(--text2);font-size:13.5px;border-radius:0;transition:all .15s;user-select:none;margin:1px 8px;border-radius:var(--radius-sm)}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(245,166,35,0.1);color:var(--accent);font-weight:500}
+.nav-icon{width:16px;text-align:center;font-size:15px;opacity:.8}
+.nav-section{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.1em;padding:.75rem 1.25rem .25rem;text-transform:uppercase}
+.main{margin-left:220px;flex:1;padding:2rem 2.5rem;max-width:1200px}
+.page{display:none}
+.page.active{display:block}
+
+/* Typography */
+h1{font-size:22px;font-weight:600;color:var(--text);margin-bottom:.25rem}
+h2{font-size:16px;font-weight:600;color:var(--text);margin-bottom:1rem}
+h3{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem;gap:1rem}
+.page-title-sub{font-size:13px;color:var(--text2);margin-top:4px}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+.card-sm{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:1.75rem}
+.metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem}
+.metric-lbl{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem}
+.metric-val{font-size:24px;font-weight:600;color:var(--text);line-height:1.1}
+.metric-sub{font-size:12px;color:var(--text2);margin-top:.3rem}
+.metric.positive .metric-sub{color:var(--green)}
+.metric.negative .metric-sub{color:var(--red)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;letter-spacing:.02em}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+
+/* Commission banner */
+.comm-banner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:.75rem 1rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:1.75rem}
+.comm-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.comm-pill{font-size:12px;padding:3px 10px;border-radius:4px;font-weight:500}
+.arrow{color:var(--text3);font-size:13px}
+
+/* Verdict */
+.verdict-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.75rem}
+.verdict-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.25rem}
+.verdict-head{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.65rem}
+.verdict-head.positive{color:var(--green)}
+.verdict-head.negative{color:var(--red)}
+.verdict-body{font-size:13px;color:var(--text2);line-height:1.7}
+.verdict-body strong{color:var(--text);font-weight:500}
+
+/* Table */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--bg2)}
+th:first-child{text-align:left}
+td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2)}
+td:first-child{text-align:left;color:var(--text);font-weight:500;max-width:180px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.num{font-family:var(--mono);font-size:13px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:.55rem 1rem;font-family:var(--font);font-size:13.5px;font-weight:500;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;border:none;line-height:1}
+.btn-primary{background:var(--accent);color:#111;border:none}
+.btn-primary:hover{background:#f0b430}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(224,92,92,0.2)}
+.btn-danger:hover{background:rgba(224,92,92,0.2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* Form */
+.form-group{margin-bottom:1.25rem}
+label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:.4rem}
+input[type=text],input[type=number],input[type=password],textarea,select{
+  background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);
+  color:var(--text);font-family:var(--font);font-size:13.5px;padding:.55rem .8rem;
+  width:100%;outline:none;transition:border .15s
+}
+input:focus,textarea:focus,select:focus{border-color:rgba(245,166,35,0.5)}
+textarea{resize:vertical;min-height:140px;line-height:1.6;font-family:var(--mono);font-size:12.5px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form-hint{font-size:11.5px;color:var(--text3);margin-top:.35rem;line-height:1.5}
+select option{background:var(--bg3)}
+
+/* Creator input table */
+.data-table-wrap{overflow-x:auto}
+.data-table{border-collapse:collapse;font-size:13px;width:100%;min-width:700px}
+.data-table th{background:var(--bg3);color:var(--text3);font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:8px 10px;border:1px solid var(--border);text-align:center}
+.data-table th:first-child{text-align:left;min-width:200px}
+.data-table td{border:1px solid var(--border);padding:2px 4px}
+.data-table td:first-child{background:var(--bg2)}
+.data-table input{background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:12.5px;padding:5px 6px;width:100%;outline:none;text-align:right}
+.data-table input:first-child,.data-table td:first-child input{text-align:left}
+.data-table input:focus{background:rgba(245,166,35,0.06)}
+.data-table .sub-row td:first-child{background:var(--bg);padding-left:28px;font-size:12px;color:var(--text3)}
+
+/* AI Output */
+.ai-output{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;font-size:14px;line-height:1.9;color:var(--text2);white-space:pre-wrap;min-height:120px}
+.ai-output .bullet-label{color:var(--accent);font-weight:600}
+.typing::after{content:'▋';animation:blink .8s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Chart section */
+.chart-wrap{position:relative;width:100%;height:280px;margin-bottom:1.5rem}
+
+/* Alert strip */
+.alert{display:flex;align-items:flex-start;gap:10px;padding:.8rem 1rem;border-radius:var(--radius-sm);margin-bottom:1rem;font-size:13px}
+.alert-icon{font-size:16px;margin-top:1px}
+.alert-body{line-height:1.6;color:var(--text2)}
+.alert-body strong{color:var(--text);font-weight:500}
+.alert.warning{background:var(--amber-bg);border:1px solid rgba(232,164,69,0.2)}
+.alert.danger{background:var(--red-bg);border:1px solid rgba(224,92,92,0.2)}
+.alert.info{background:var(--blue-bg);border:1px solid rgba(91,156,245,0.2)}
+.alert.success{background:var(--green-bg);border:1px solid rgba(82,179,122,0.2)}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:1.5rem 0}
+
+/* Settings grid */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start}
+.settings-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+.settings-section h2{font-size:14px;font-weight:600;color:var(--text);margin-bottom:1rem}
+
+/* Period list */
+.period-list{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem}
+.period-item{display:flex;gap:8px;align-items:center}
+.period-item input[type=text]{flex:2}
+.period-item input[type=number]{flex:1;min-width:70px}
+
+/* Month chips */
+.month-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.month-chip{padding:4px 12px;border-radius:20px;font-size:12.5px;font-weight:500;background:var(--bg4);color:var(--text2);border:1px solid var(--border)}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+
+/* Legend */
+.legend{display:flex;gap:16px;font-size:12px;color:var(--text2);margin-bottom:10px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-swatch{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+/* Empty state */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:1rem;opacity:.5}
+.empty-title{font-size:15px;font-weight:500;color:var(--text2);margin-bottom:.5rem}
+.empty-sub{font-size:13px}
+
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0;padding:1.5rem}
+  .verdict-grid,.settings-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand" id="sidebar-account-name">ProSupps</div>
+    <div class="sub">CC Performance Tool</div>
+  </div>
+  <div class="nav-section">Analytics</div>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <span class="nav-icon">📊</span> Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('creators')">
+    <span class="nav-icon">👥</span> Creator Health
+  </div>
+  <div class="nav-section">Reporting</div>
+  <div class="nav-item" onclick="showPage('callouts')">
+    <span class="nav-icon">✨</span> AI Callouts
+  </div>
+  <div class="nav-section">Data</div>
+  <div class="nav-item" onclick="showPage('data')">
+    <span class="nav-icon">📋</span> Monthly Data
+  </div>
+  <div class="nav-item" onclick="showPage('settings')">
+    <span class="nav-icon">⚙️</span> Settings
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="main">
+
+<!-- DASHBOARD PAGE -->
+<div id="page-dashboard" class="page active">
+  <div class="page-header">
+    <div>
+      <h1>Program Dashboard</h1>
+      <div class="page-title-sub" id="dash-subtitle">Creator Connections · Commission A/B Test</div>
+    </div>
+    <button class="btn btn-ghost" onclick="showPage('callouts')">✨ Generate callouts</button>
+  </div>
+  <div id="comm-banner" class="comm-banner"></div>
+  <div id="metric-cards" class="metric-grid"></div>
+  <div class="legend" id="chart-legend"></div>
+  <div class="chart-wrap">
+    <canvas id="main-chart" role="img" aria-label="Monthly sales, ROAS, and commission rate trend"></canvas>
+  </div>
+  <div class="verdict-grid">
+    <div class="verdict-card">
+      <div class="verdict-head positive">✓ What's working</div>
+      <div class="verdict-body" id="verdict-working">—</div>
+    </div>
+    <div class="verdict-card">
+      <div class="verdict-head negative">⚠ Risk signals</div>
+      <div class="verdict-body" id="verdict-risk">—</div>
+    </div>
+  </div>
+  <div id="alert-strip"></div>
+</div>
+
+<!-- CREATOR HEALTH PAGE -->
+<div id="page-creators" class="page">
+  <div class="page-header">
+    <div>
+      <h1>Creator Health</h1>
+      <div class="page-title-sub">Conversion trends and flag status by creator</div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table id="creator-table">
+      <thead id="creator-thead"></thead>
+      <tbody id="creator-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- AI CALLOUTS PAGE -->
+<div id="page-callouts" class="page">
+  <div class="page-header">
+    <div>
+      <h1>AI Callout Generator</h1>
+      <div class="page-title-sub">Generate executive-ready report bullets from live data</div>
+    </div>
+  </div>
+  <div class="alert info" style="margin-bottom:1.5rem">
+    <span class="alert-icon">ℹ️</span>
+    <div class="alert-body">Callouts are generated using your live data. Add your Anthropic API key in Settings to enable this feature.</div>
+  </div>
+  <div class="form-group">
+    <label>Report context (optional)</label>
+    <textarea id="callout-context" placeholder="Add any extra context, e.g. 'May had a promo running' or 'Kibeeri confirmed they left the program'..."></textarea>
+  </div>
+  <div class="form-group">
+    <label>Report format</label>
+    <select id="callout-format">
+      <option value="bullets">Executive bullets (email-ready)</option>
+      <option value="email">Full email draft</option>
+      <option value="slack">Slack summary</option>
+    </select>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="generateCallouts()" id="callout-btn">✨ Generate report</button>
+    <button class="btn btn-ghost" onclick="copyCallouts()" id="copy-btn" style="display:none">📋 Copy</button>
+  </div>
+  <div class="divider"></div>
+  <div id="callout-output" class="ai-output" style="display:none"></div>
+</div>
+
+<!-- DATA PAGE -->
+<div id="page-data" class="page">
+  <div class="page-header">
+    <div>
+      <h1>Monthly Data</h1>
+      <div class="page-title-sub">Edit creator conversions, sales, and commissions</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="addMonth()">+ Add month</button>
+      <button class="btn btn-ghost" onclick="addCreator()">+ Add creator</button>
+      <button class="btn btn-primary" onclick="saveData()">Save changes</button>
+    </div>
+  </div>
+  <div class="alert info" style="margin-bottom:1.25rem">
+    <span class="alert-icon">💡</span>
+    <div class="alert-body"><strong>Tip:</strong> Edit cells directly. You can also paste data from Excel — click any cell, press Ctrl+V, and tab-separated values will fill across columns.</div>
+  </div>
+  <div id="data-table-section"></div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="page-settings" class="page">
+  <div class="page-header">
+    <div>
+      <h1>Settings</h1>
+      <div class="page-title-sub">Configure account details and commission test periods</div>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div>
+      <div class="settings-section" style="margin-bottom:1.25rem">
+        <h2>Account</h2>
+        <div class="form-group">
+          <label>Brand / Account name</label>
+          <input type="text" id="setting-account" placeholder="e.g. ProSupps">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Program name</label>
+          <input type="text" id="setting-program" placeholder="e.g. Creator Connections">
+        </div>
+      </div>
+      <div class="settings-section">
+        <h2>Commission periods</h2>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6">Define your A/B test rate windows. These appear in the dashboard banner and inform the AI callout context.</p>
+        <div class="period-list" id="period-list"></div>
+        <button class="btn btn-ghost" onclick="addPeriod()" style="font-size:12.5px">+ Add period</button>
+      </div>
+    </div>
+    <div>
+      <div class="settings-section" style="margin-bottom:1.25rem">
+        <h2>AI / API</h2>
+        <div class="form-group">
+          <label>Anthropic API key</label>
+          <input type="password" id="setting-apikey" placeholder="sk-ant-...">
+          <div class="form-hint">Required for AI callout generation. Stored in your browser only — never sent anywhere except Anthropic's API.</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h2>Danger zone</h2>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6">Reset all data back to the ProSupps January–April sample dataset.</p>
+        <button class="btn btn-danger" onclick="resetData()">⚠ Reset to sample data</button>
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+</div>
+
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ─────────────────────────────────────────────
+// DEFAULT DATASET
+// ─────────────────────────────────────────────
+const SAMPLE_STATE = {
+  account: 'ProSupps',
+  program: 'Creator Connections',
+  months: ['January','February','March','April'],
+  commPeriods: [
+    {label:'Jan 1–Feb 14', rate: 25},
+    {label:'Feb 17–Apr 17', rate: 15},
+    {label:'Apr 16–present', rate: 10}
+  ],
+  creators: [
+    {n:'Slickdeals LLC',   cv:[20,25,56,33], s:[339.75,397.68,925.29,548.02], c:[85.02,86.53,138.81,69.88]},
+    {n:'Kibeeri',          cv:[53,25,10,3],  s:[1232.41,656.72,229.4,70.27],  c:[308.24,127.24,34.4,10.53]},
+    {n:'Amobeez Ltd.',     cv:[5,21,16,24],  s:[146.24,587.93,435.24,614.30], c:[36.57,138.15,65.28,76.65]},
+    {n:'Roundforest',      cv:[0,0,47,12],   s:[0,0,1007.04,321.89],          c:[0,0,151.02,36.85]},
+    {n:'Dotdash Meredith', cv:[10,9,24,18],  s:[217.11,172.31,504.15,417.31], c:[54.31,34.6,75.63,49.51]},
+    {n:'First Media',      cv:[12,28,13,0],  s:[251.53,529.32,276.26,0],      c:[62.91,103.68,41.45,0]},
+    {n:'Exon Media',       cv:[16,13,5,0],   s:[326.98,275.23,99.25,0],       c:[81.79,56.57,14.89,0]},
+    {n:'Everything Envy',  cv:[8,2,9,13],    s:[156.54,42.88,185.99,241.98],  c:[39.16,6.43,27.91,34.05]},
+    {n:'CustomLabel Inc',  cv:[9,2,9,3],     s:[183.67,32.98,229.7,77.97],    c:[45.95,4.95,34.46,10.94]},
+    {n:'The Design Twins', cv:[3,5,7,8],     s:[46.55,128.94,162.32,156.5],   c:[11.65,30.26,24.35,20.25]},
+    {n:'Bloom And Babe',   cv:[2,4,7,6],     s:[33.37,99.16,196.13,160.69],   c:[8.35,14.87,29.42,21.66]},
+    {n:'Forbes',           cv:[7,2,9,7],     s:[112.68,51.96,146.07,172.34],  c:[28.2,12.99,21.92,19.71]},
+    {n:'Elnaz Hamai',      cv:[3,0,15,5],    s:[83.26,0,296.99,99.88],        c:[20.82,0,44.55,11.03]},
+    {n:'Elpetersondesign', cv:[13,3,0,0],    s:[321.93,90.97,0,0],            c:[80.52,22.74,0,0]},
+    {n:'Jordyn Smith',     cv:[5,6,3,5],     s:[108.31,138.83,54.09,98.71],   c:[27.09,30.06,8.11,12.44]},
+    {n:'Hearst Magazine',  cv:[11,4,0,0],    s:[232.58,98.75,0,0],            c:[58.19,24.69,0,0]},
+    {n:'howdoesshe',       cv:[7,2,3,6],     s:[141.36,39.97,51.65,97.54],    c:[35.35,10,7.75,12.1]},
+    {n:'Jill Comes Clean', cv:[0,0,10,8],    s:[0,0,182.18,143.6],            c:[0,0,27.34,19.7]},
+    {n:'Sweet Savings',    cv:[4,1,8,3],     s:[68.94,15.78,180.72,57.13],    c:[17.25,2.37,27.1,6.43]},
+    {n:'Brooke JuLyn',     cv:[0,1,7,6],     s:[0,15.78,164.83,134.13],       c:[0,3.95,24.73,16.12]}
+  ],
+  apiKey: ''
+};
+
+// ─────────────────────────────────────────────
+// STATE + PERSISTENCE
+// ─────────────────────────────────────────────
+let S = loadState();
+let mainChart = null;
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('cc_state');
+    return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SAMPLE_STATE));
+  } catch(e) { return JSON.parse(JSON.stringify(SAMPLE_STATE)); }
+}
+function saveState() { localStorage.setItem('cc_state', JSON.stringify(S)); }
+function resetData() {
+  if(!confirm('Reset all data to the ProSupps sample dataset? This cannot be undone.')) return;
+  S = JSON.parse(JSON.stringify(SAMPLE_STATE));
+  saveState(); renderAll(); showPage('dashboard');
+}
+
+// ─────────────────────────────────────────────
+// COMPUTED HELPERS
+// ─────────────────────────────────────────────
+function computeTotals() {
+  return S.months.map((_,i) => ({
+    cv: S.creators.reduce((s,c) => s+(c.cv[i]||0), 0),
+    s:  S.creators.reduce((s,c) => s+(c.s[i]||0), 0),
+    c:  S.creators.reduce((s,c) => s+(c.c[i]||0), 0),
+    get roas() { return this.c > 0 ? this.s/this.c : 0; }
+  }));
+}
+
+function creatorFlag(c) {
+  const peak = Math.max(...c.cv.filter(v=>v>0), 0);
+  const last = c.cv[c.cv.length-1] || 0;
+  if (peak >= 5 && last < peak * 0.30) return 'red';
+  if (peak >= 3 && last < peak * 0.60) return 'amber';
+  if (last >= (c.cv[0]||0) && last > 0) return 'green';
+  return 'neutral';
+}
+
+function flagLabel(f) {
+  return {red:'⬇ At risk', amber:'↘ Watch', green:'↑ Growing', neutral:'→ Stable'}[f];
+}
+function flagClass(f) {
+  return {red:'badge badge-red', amber:'badge badge-amber', green:'badge badge-green', neutral:'badge badge-ghost'}[f];
+}
+
+// ─────────────────────────────────────────────
+// FORMAT
+// ─────────────────────────────────────────────
+const fmtUSD = v => '$'+Math.round(v).toLocaleString();
+const fmtPct = v => v.toFixed(1)+'%';
+const fmtX   = v => v.toFixed(1)+'×';
+
+// ─────────────────────────────────────────────
+// RENDER DASHBOARD
+// ─────────────────────────────────────────────
+function renderDashboard() {
+  const T = computeTotals();
+  const N = S.months.length;
+  const lastT = T[N-1];
+  const firstT = T[0];
+  const atRisk = S.creators.filter(c => creatorFlag(c) === 'red');
+  const growing = S.creators.filter(c => creatorFlag(c) === 'green');
+
+  // Update sidebar
+  document.getElementById('sidebar-account-name').textContent = S.account;
+  document.getElementById('dash-subtitle').textContent = `${S.account} · ${S.program} · Commission A/B Test`;
+
+  // Commission banner
+  const banner = S.commPeriods.map((p,i) => {
+    const colors = ['rgba(250,238,218,0.15)','rgba(250,199,117,0.15)','rgba(239,159,39,0.15)'];
+    const tcolors = ['#e8c87a','#f0a030','#f5a623'];
+    return `<span class="comm-pill" style="background:${colors[i]||colors[2]};color:${tcolors[i]||tcolors[2]}">${p.label} · ${p.rate}%</span>` + (i < S.commPeriods.length-1 ? '<span class="arrow">→</span>' : '');
+  }).join('');
+  document.getElementById('comm-banner').innerHTML = `<span class="comm-label">A/B Test</span>${banner}`;
+
+  // Metric cards
+  const roasDelta = lastT.c > 0 && firstT.c > 0 ? ((lastT.roas/firstT.roas - 1)*100).toFixed(0) : 0;
+  const totalS = T.reduce((s,t)=>s+t.s,0);
+  const totalC = T.reduce((s,t)=>s+t.c,0);
+  const salesMoM = T.length >= 2 ? ((T[N-1].s/T[N-2].s - 1)*100).toFixed(0) : 0;
+
+  document.getElementById('metric-cards').innerHTML = [
+    {l:'Total sales (all months)', v:fmtUSD(totalS), s:`${S.creators.length} creators tracked`, cls:''},
+    {l:'Commissions paid', v:fmtUSD(totalC), s:`${fmtPct(totalC/totalS*100)} of sales`, cls:''},
+    {l:`${S.months[N-1]} ROAS`, v:fmtX(lastT.roas), s:`${roasDelta > 0 ? '+' : ''}${roasDelta}% vs ${S.months[0]}`, cls: roasDelta > 0 ? 'positive' : ''},
+    {l:'Creators at risk', v:atRisk.length, s:`${growing.length} growing · ${S.creators.length - atRisk.length - growing.length} stable/watch`, cls: atRisk.length > 2 ? 'negative' : ''}
+  ].map(m=>`<div class="metric ${m.cls}"><div class="metric-lbl">${m.l}</div><div class="metric-val">${m.v}</div><div class="metric-sub">${m.s}</div></div>`).join('');
+
+  // Chart
+  document.getElementById('chart-legend').innerHTML = `
+    <div class="legend-item"><span class="legend-swatch" style="background:#5b9cf5"></span>Total sales ($)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:#52b37a"></span>ROAS × (right)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:#e05c5c;"></span>Commission rate % (right, dashed)</div>
+  `;
+
+  const ctx = document.getElementById('main-chart');
+  if(mainChart) mainChart.destroy();
+  mainChart = new Chart(ctx, {
+    data: {
+      labels: S.months,
+      datasets: [
+        {type:'bar', label:'Sales', data:T.map(t=>Math.round(t.s)), backgroundColor:'rgba(91,156,245,0.6)', yAxisID:'y', order:2},
+        {type:'line', label:'ROAS', data:T.map(t=>parseFloat(t.roas.toFixed(2))), borderColor:'#52b37a', backgroundColor:'transparent', pointBackgroundColor:'#52b37a', borderWidth:2.5, pointRadius:5, yAxisID:'y2', order:1},
+        {type:'line', label:'Comm Rate', data:S.commPeriods.length > 0 ? S.months.map((_,i) => {
+          const rates = S.commPeriods.map(p=>p.rate);
+          const idx = Math.min(i, rates.length-1);
+          return rates[idx];
+        }) : [], borderColor:'#e05c5c', borderWidth:1.5, borderDash:[5,4], pointRadius:3, pointBackgroundColor:'#e05c5c', backgroundColor:'transparent', yAxisID:'y2', order:0}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index'},
+      plugins:{
+        legend:{display:false},
+        tooltip:{backgroundColor:'rgba(14,14,18,0.95)', borderColor:'rgba(255,255,255,0.08)', borderWidth:1, callbacks:{
+          label: ctx => {
+            if(ctx.dataset.label==='Sales') return '  Sales: $'+ctx.parsed.y.toLocaleString();
+            if(ctx.dataset.label==='ROAS') return '  ROAS: '+ctx.parsed.y+'×';
+            return '  Comm Rate: '+ctx.parsed.y+'%';
+          }
+        }}
+      },
+      scales:{
+        y:{position:'left', ticks:{color:'#555', callback:v=>'$'+v.toLocaleString(), font:{size:11}}, grid:{color:'rgba(255,255,255,0.04)'}},
+        y2:{position:'right', min:0, max:Math.max(Math.ceil(Math.max(...T.map(t=>t.roas))*1.3), 15), ticks:{color:'#555', font:{size:11}}, grid:{drawOnChartArea:false}},
+        x:{ticks:{color:'#555', autoSkip:false, font:{size:11}}, grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  // Verdict
+  const lastMo = S.months[N-1];
+  const prevMo = N >= 2 ? S.months[N-2] : null;
+  const salesDelta = prevMo ? ((T[N-1].s/T[N-2].s - 1)*100).toFixed(0) : null;
+
+  document.getElementById('verdict-working').innerHTML =
+    `ROAS improved from <strong>${fmtX(firstT.roas)}</strong> in ${S.months[0]} to <strong>${fmtX(lastT.roas)}</strong> in ${lastMo} — commission efficiency up <strong>${roasDelta}%</strong>.<br><br>${growing.length} creators held or grew conversions despite rate cuts, confirming rate-insensitive partners exist.`;
+
+  document.getElementById('verdict-risk').innerHTML =
+    `<strong>${atRisk.length} creators</strong> show ≥70% conversion decline from peak — rate-sensitive churn risk.<br><br>` +
+    (salesDelta !== null ? `${lastMo} sales of <strong>${fmtUSD(T[N-1].s)}</strong> are <strong>${salesDelta > 0 ? '+' : ''}${salesDelta}%</strong> vs ${prevMo} — ${salesDelta < -15 ? 'volume risk is real, investigate before next cut.' : 'volume holding.'}` : '');
+
+  // Alert strip
+  const alerts = atRisk.map(c => {
+    const peak = Math.max(...c.cv);
+    const last = c.cv[N-1] || 0;
+    const drop = peak > 0 ? Math.round((1-last/peak)*100) : 100;
+    return `<div class="alert danger"><span class="alert-icon">⚠</span><div class="alert-body"><strong>${c.n}</strong> — down ${drop}% from peak (${peak} convs → ${last}). Reach out to understand if rate-driven.</div></div>`;
+  });
+  document.getElementById('alert-strip').innerHTML = alerts.join('');
+}
+
+// ─────────────────────────────────────────────
+// RENDER CREATOR TABLE
+// ─────────────────────────────────────────────
+function renderCreatorTable() {
+  const N = S.months.length;
+  document.getElementById('creator-thead').innerHTML = `<tr>
+    <th style="text-align:left">Creator</th>
+    ${S.months.map(m=>`<th>${m.substring(0,3)}</th>`).join('')}
+    <th>4Mo Sales</th><th>Last ROAS</th><th>Status</th>
+  </tr>`;
+
+  const rows = [...S.creators].sort((a,b)=>{
+    const tsA=a.s.reduce((x,y)=>x+y,0), tsB=b.s.reduce((x,y)=>x+y,0);
+    return tsB-tsA;
+  }).map(c => {
+    const ts = c.s.reduce((a,b)=>a+b,0);
+    const lc = c.c[N-1]||0, ls = c.s[N-1]||0;
+    const lr = lc > 0 ? fmtX(ls/lc) : '—';
+    const flag = creatorFlag(c);
+    const cvCells = S.months.map((_,i) => {
+      const v = c.cv[i]||0;
+      const prev = i > 0 ? (c.cv[i-1]||0) : v;
+      const color = v === 0 ? 'var(--text3)' : v > prev ? 'var(--green)' : v < prev ? 'var(--red)' : 'var(--text2)';
+      return `<td class="num" style="color:${color}">${v||'—'}</td>`;
+    }).join('');
+    return `<tr>
+      <td>${c.n}</td>
+      ${cvCells}
+      <td class="num">${fmtUSD(ts)}</td>
+      <td class="num">${lr}</td>
+      <td><span class="${flagClass(flag)}">${flagLabel(flag)}</span></td>
+    </tr>`;
+  });
+  document.getElementById('creator-tbody').innerHTML = rows.join('');
+}
+
+// ─────────────────────────────────────────────
+// RENDER DATA ENTRY TABLE
+// ─────────────────────────────────────────────
+function renderDataTable() {
+  const N = S.months.length;
+  const monthHeaders = S.months.map((m,i) =>
+    `<th colspan="3">${m}<br><span style="font-size:10px;font-weight:400;color:var(--text3)">Conv · Sales · Comm</span></th>`
+  ).join('');
+
+  const rows = S.creators.map((c, ci) => {
+    const cells = S.months.map((_,mi) => `
+      <td><input type="number" min="0" value="${c.cv[mi]||''}" oninput="updateCell(${ci},'cv',${mi},this.value)" placeholder="0"></td>
+      <td><input type="number" min="0" step="0.01" value="${c.s[mi]||''}" oninput="updateCell(${ci},'s',${mi},this.value)" placeholder="0.00"></td>
+      <td><input type="number" min="0" step="0.01" value="${c.c[mi]||''}" oninput="updateCell(${ci},'c',${mi},this.value)" placeholder="0.00"></td>
+    `).join('');
+    return `<tr>
+      <td><input type="text" value="${c.n}" oninput="S.creators[${ci}].n=this.value" style="text-align:left;font-weight:500" placeholder="Creator name"></td>
+      ${cells}
+      <td><button class="btn btn-danger" onclick="removeCreator(${ci})" style="padding:4px 8px;font-size:12px">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('data-table-section').innerHTML = `
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">Creator name</th>
+            ${monthHeaders}
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function updateCell(ci, field, mi, val) {
+  S.creators[ci][field][mi] = parseFloat(val) || 0;
+}
+
+function addCreator() {
+  const N = S.months.length;
+  S.creators.push({n:'New Creator', cv:Array(N).fill(0), s:Array(N).fill(0), c:Array(N).fill(0)});
+  renderDataTable();
+}
+
+function removeCreator(ci) {
+  if(!confirm(`Remove "${S.creators[ci].n}"?`)) return;
+  S.creators.splice(ci,1);
+  renderDataTable();
+}
+
+function addMonth() {
+  const name = prompt('Month name:', 'May');
+  if(!name) return;
+  S.months.push(name);
+  S.creators.forEach(c => { c.cv.push(0); c.s.push(0); c.c.push(0); });
+  saveState(); renderAll();
+}
+
+function saveData() {
+  saveState(); renderAll();
+  const btn = document.querySelector('#page-data .btn-primary');
+  btn.textContent = '✓ Saved!';
+  setTimeout(()=>btn.textContent='Save changes', 1800);
+}
+
+// ─────────────────────────────────────────────
+// RENDER SETTINGS
+// ─────────────────────────────────────────────
+function renderSettings() {
+  document.getElementById('setting-account').value = S.account;
+  document.getElementById('setting-program').value = S.program;
+  document.getElementById('setting-apikey').value = S.apiKey || '';
+  renderPeriods();
+}
+
+function renderPeriods() {
+  document.getElementById('period-list').innerHTML = S.commPeriods.map((p,i)=>`
+    <div class="period-item">
+      <input type="text" value="${p.label}" oninput="S.commPeriods[${i}].label=this.value" placeholder="e.g. Jan 1–Mar 15" style="flex:2">
+      <input type="number" value="${p.rate}" min="0" max="100" step="0.5" oninput="S.commPeriods[${i}].rate=parseFloat(this.value)||0" placeholder="%" style="flex:1;min-width:70px">
+      <span style="font-size:12px;color:var(--text3)">%</span>
+      <button class="btn btn-danger" onclick="S.commPeriods.splice(${i},1);renderPeriods()" style="padding:4px 8px;font-size:12px">✕</button>
+    </div>
+  `).join('');
+}
+
+function addPeriod() {
+  S.commPeriods.push({label:'', rate: 10});
+  renderPeriods();
+}
+
+function saveSettings() {
+  S.account = document.getElementById('setting-account').value || S.account;
+  S.program = document.getElementById('setting-program').value || S.program;
+  S.apiKey  = document.getElementById('setting-apikey').value;
+  saveState(); renderAll();
+  const btn = document.querySelector('#page-settings .btn-primary');
+  btn.textContent = '✓ Saved!';
+  setTimeout(()=>btn.textContent='Save settings', 1800);
+}
+
+// ─────────────────────────────────────────────
+// AI CALLOUT GENERATOR
+// ─────────────────────────────────────────────
+async function generateCallouts() {
+  if(!S.apiKey) {
+    alert('Please add your Anthropic API key in Settings first.');
+    showPage('settings'); return;
+  }
+  const btn = document.getElementById('callout-btn');
+  const out = document.getElementById('callout-output');
+  const copyBtn = document.getElementById('copy-btn');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  out.style.display = 'block'; out.textContent = ''; out.classList.add('typing');
+  copyBtn.style.display = 'none';
+
+  const T = computeTotals();
+  const N = S.months.length;
+  const atRisk = S.creators.filter(c=>creatorFlag(c)==='red');
+  const growing = S.creators.filter(c=>creatorFlag(c)==='green');
+  const format = document.getElementById('callout-format').value;
+  const context = document.getElementById('callout-context').value;
+
+  const dataBlock = S.months.map((m,i)=>
+    `${m}: ${T[i].cv} convs, ${fmtUSD(T[i].s)} sales, ${fmtUSD(T[i].c)} commissions, ${fmtX(T[i].roas)} ROAS`
+  ).join('\n');
+
+  const prompt = `${S.account} ${S.program} — Commission Rate A/B Test Report
+
+Commission periods: ${S.commPeriods.map(p=>`${p.label} = ${p.rate}%`).join(' → ')}
+
+Monthly program totals:
+${dataBlock}
+
+Creators at risk (≥70% conversion decline from peak):
+${atRisk.map(c=>`- ${c.n}: peak ${Math.max(...c.cv)} → ${S.months[N-1]} ${c.cv[N-1]||0} convs`).join('\n') || 'None'}
+
+Growing creators (${S.months[N-1]} ≥ ${S.months[0]}):
+${growing.map(c=>`- ${c.n}: ${c.cv[0]||0} → ${c.cv[N-1]||0} convs`).join('\n') || 'None'}
+
+${context ? `Additional context: ${context}` : ''}`;
+
+  const formatInstructions = {
+    bullets: 'Write 6–8 executive bullet callouts. Each must start with a bold keyword label: WIN:, ROAS:, RISK:, ACTION:, TEST:, or WATCH:. Be specific with numbers. No intro.',
+    email: 'Write a concise performance update email with subject line. Professional tone, specific numbers, 3–4 short paragraphs. Include recommended actions.',
+    slack: 'Write a Slack performance summary. Use emoji bullet points, concise lines. Include key numbers and 1–2 action items. Max 10 lines.'
+  };
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':S.apiKey,'anthropic-version':'2023-06-01'},
+      body: JSON.stringify({
+        model:'claude-opus-4-5',
+        max_tokens:1000,
+        system:`You are an Amazon affiliate marketing analyst writing a monthly performance report for ${S.account}. ${formatInstructions[format]}`,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const d = await res.json();
+    if(d.error) throw new Error(d.error.message);
+    const text = d.content?.filter(b=>b.type==='text').map(b=>b.text).join('') || 'No response.';
+    out.classList.remove('typing');
+    out.textContent = text;
+    copyBtn.style.display = 'inline-flex';
+  } catch(e) {
+    out.classList.remove('typing');
+    out.textContent = 'Error: ' + e.message + '\n\nCheck your API key in Settings.';
+  }
+  btn.disabled = false; btn.textContent = '✨ Generate report';
+}
+
+function copyCallouts() {
+  const text = document.getElementById('callout-output').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(()=>btn.textContent='📋 Copy', 1800);
+  });
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')===`showPage('${id}')`) n.classList.add('active');
+  });
+  if(id==='dashboard') renderDashboard();
+  if(id==='creators') renderCreatorTable();
+  if(id==='data') renderDataTable();
+  if(id==='settings') renderSettings();
+}
+
+function renderAll() {
+  const cur = document.querySelector('.page.active')?.id?.replace('page-','');
+  if(cur==='dashboard') renderDashboard();
+  if(cur==='creators') renderCreatorTable();
+  if(cur==='data') renderDataTable();
+  if(cur==='settings') renderSettings();
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+showPage('dashboard');
+</script>
+</body>
+</html>
